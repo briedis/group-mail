@@ -8,7 +8,9 @@ class ContactManager {
 
   autoResizeTextarea(textarea) {
     textarea.style.height = 'auto';
-    textarea.style.height = textarea.scrollHeight + 'px';
+    const minHeight = 80; // Minimum height in pixels
+    const newHeight = Math.max(textarea.scrollHeight, minHeight);
+    textarea.style.height = newHeight + 'px';
   }
 
   async init() {
@@ -87,6 +89,9 @@ class ContactManager {
   }
 
   showContactForm(collectionId) {
+    // Close any open edit forms first
+    this.closeAllEditForms();
+    
     this.currentCollectionId = collectionId;
     document.getElementById('contact-form').classList.remove('hidden');
     const textarea = document.getElementById('contact-emails');
@@ -193,17 +198,57 @@ class ContactManager {
 
   toggleEditMode(collectionId) {
     const editSection = document.getElementById(`edit-${collectionId}`);
-    editSection.classList.toggle('hidden');
-
-    // Auto-resize textarea when expanding
-    if (!editSection.classList.contains('hidden')) {
+    
+    if (!editSection) {
+      return;
+    }
+    
+    if (editSection.classList.contains('hidden')) {
+      // Close contact form and other edit forms before opening this one
+      this.hideContactForm();
+      this.closeAllEditFormsExcept(collectionId);
+      
+      // Remove hidden class from edit section
+      editSection.classList.remove('hidden');
+      
+      // Auto-resize textarea when expanding
       setTimeout(() => {
         const textarea = document.getElementById(`edit-emails-${collectionId}`);
         if (textarea) {
+          // Remove hidden class from textarea if it has it
+          textarea.classList.remove('hidden');
+          
+          // Force visibility with explicit styles
+          textarea.style.display = 'block';
+          textarea.style.width = '100%';
+          textarea.style.minHeight = '80px';
+          textarea.style.height = '80px';
+          textarea.style.visibility = 'visible';
+          textarea.style.opacity = '1';
           this.autoResizeTextarea(textarea);
         }
       }, 0);
+    } else {
+      editSection.classList.add('hidden');
     }
+  }
+
+  closeAllEditForms() {
+    // Close all edit sections
+    const editSections = document.querySelectorAll('[id^="edit-"]');
+    editSections.forEach(section => {
+      section.classList.add('hidden');
+    });
+  }
+
+  closeAllEditFormsExcept(exceptCollectionId) {
+    // Close all edit sections except the one we're opening
+    const editSections = document.querySelectorAll('[id^="edit-"]');
+    editSections.forEach(section => {
+      if (section.id !== `edit-${exceptCollectionId}`) {
+        section.classList.add('hidden');
+      }
+    });
   }
 
   async saveEditedEmails(collectionId) {
