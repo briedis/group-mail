@@ -35,10 +35,6 @@ class ContactManager {
       this.saveCollection();
     });
 
-    document.getElementById('cancelCollectionBtn').addEventListener('click', () => {
-      this.hideCollectionForm();
-    });
-
     document.getElementById('saveContactBtn').addEventListener('click', () => {
       this.saveContact();
     });
@@ -57,15 +53,36 @@ class ContactManager {
     document.getElementById('add-collection-link').addEventListener('click', () => {
       this.showCollectionForm();
     });
+
+    // Collection name input - Enter and Cmd+Enter support
+    const collectionNameInput = document.getElementById('collection-name');
+    collectionNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || (e.metaKey && e.key === 'Enter')) {
+        e.preventDefault();
+        this.saveCollection();
+      } else if (e.key === 'Escape') {
+        this.hideCollectionForm();
+      }
+    });
   }
 
   showCollectionForm() {
-    document.getElementById('collection-form').classList.remove('hidden');
+    const form = document.getElementById('collection-form');
+    const link = document.getElementById('add-collection-link');
+    
+    // Hide the add collection link and show the form
+    link.classList.add('hidden');
+    form.classList.remove('hidden');
     document.getElementById('collection-name').focus();
   }
 
   hideCollectionForm() {
-    document.getElementById('collection-form').classList.add('hidden');
+    const form = document.getElementById('collection-form');
+    const link = document.getElementById('add-collection-link');
+    
+    // Hide the form and show the add collection link
+    form.classList.add('hidden');
+    link.classList.remove('hidden');
     document.getElementById('collection-name').value = '';
   }
 
@@ -102,14 +119,14 @@ class ContactManager {
 
   parseEmails(text) {
     const emails = [];
-    
+
     // Split by various delimiters: newlines, commas, semicolons, spaces
     const parts = text.split(/[\n\r,;\s]+/).filter(part => part.trim());
-    
+
     for (const part of parts) {
       const trimmed = part.trim();
       if (!trimmed) continue;
-      
+
       // Check if it's in "Name <email>" format
       const match = trimmed.match(/^.*?<([^>]+)>$/);
       if (match) {
@@ -124,10 +141,10 @@ class ContactManager {
         }
       }
     }
-    
+
     return [...new Set(emails)]; // Remove duplicates
   }
-  
+
   isValidEmail(email) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
@@ -139,7 +156,7 @@ class ContactManager {
     if (!this.currentCollectionId || !emailsText) return;
 
     const emails = this.parseEmails(emailsText);
-    
+
     if (emails.length === 0) return;
 
     // Add all parsed emails as separate contacts
@@ -177,7 +194,7 @@ class ContactManager {
   toggleEditMode(collectionId) {
     const editSection = document.getElementById(`edit-${collectionId}`);
     editSection.classList.toggle('hidden');
-    
+
     // Auto-resize textarea when expanding
     if (!editSection.classList.contains('hidden')) {
       setTimeout(() => {
@@ -192,10 +209,10 @@ class ContactManager {
   async saveEditedEmails(collectionId) {
     const emailsText = document.getElementById(`edit-emails-${collectionId}`).value.trim();
     const emails = this.parseEmails(emailsText);
-    
+
     // Remove all existing contacts for this collection
     this.contacts = this.contacts.filter(contact => contact.collectionId !== collectionId);
-    
+
     // Add new contacts
     for (const email of emails) {
       const contact = {
@@ -205,7 +222,7 @@ class ContactManager {
       };
       this.contacts.push(contact);
     }
-    
+
     await this.saveData();
     this.toggleEditMode(collectionId);
     this.render();
@@ -214,11 +231,11 @@ class ContactManager {
   async copyEmailsToClipboard(collectionId) {
     // Ensure we have the latest data
     await this.loadData();
-    
+
     // Get fresh contacts from current state
     const contacts = this.getContactsForCollection(collectionId);
     const emails = contacts.map(contact => contact.email).join(' ');
-    
+
     try {
       await navigator.clipboard.writeText(emails);
       // Use fresh contacts for toaster display
@@ -232,21 +249,26 @@ class ContactManager {
     const toaster = document.getElementById('toaster');
     const title = document.getElementById('toaster-title');
     const emailsDiv = document.getElementById('toaster-emails');
-    
+
     title.textContent = `${count} contact${count !== 1 ? 's' : ''} copied to clipboard`;
-    
-    // Sort emails alphabetically and create a list
+
+    // Sort emails alphabetically
     const sortedEmails = [...emails].sort();
-    emailsDiv.innerHTML = sortedEmails.map(email => `<div>• ${email}</div>`).join('');
-    
+
+    if (count <= 9) {
+      emailsDiv.innerHTML = sortedEmails.map(email => `<div>${email}</div>`).join('');
+    } else {
+      emailsDiv.textContent = sortedEmails.join(', ');
+    }
+
     // Temporarily expand body height to accommodate toaster
     const body = document.body;
     const originalHeight = body.style.minHeight;
-    const toasterHeight = 120; // Approximate toaster height
+    const toasterHeight = count < 10 ? 120 + (count * 15) : 120; // Dynamic height for lists
     body.style.minHeight = `${Math.max(body.scrollHeight, toasterHeight + 20)}px`;
-    
+
     toaster.classList.add('show');
-    
+
     setTimeout(() => {
       toaster.classList.remove('show');
       // Restore original height after animation
@@ -312,9 +334,11 @@ class ContactManager {
           <textarea id="edit-emails-${collection.id}" rows="4" placeholder="One email per line or comma separated">${contacts.map(contact => contact.email).sort().join('\n')}</textarea>
         </div>
         <div class="edit-actions">
-          <button class="btn btn-danger delete-collection-btn">Delete Collection</button>
-          <button class="btn cancel-edit-btn">Cancel</button>
-          <button class="btn btn-primary save-edit-btn">Save</button>
+          <button class="btn btn-danger delete-collection-btn">Delete</button>
+          <div style="margin-left: auto; display: flex; gap: 8px;">
+            <button class="btn cancel-edit-btn">Cancel</button>
+            <button class="btn btn-primary save-edit-btn">Save</button>
+          </div>
         </div>
       </div>
     `;
@@ -357,7 +381,7 @@ class ContactManager {
       setTimeout(() => {
         this.autoResizeTextarea(editEmailsTextarea);
       }, 0);
-      
+
       editEmailsTextarea.addEventListener('input', () => {
         this.autoResizeTextarea(editEmailsTextarea);
       });

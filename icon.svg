@@ -10,8 +10,8 @@
     </linearGradient>
   </defs>
   
-  <!-- Main container with subtle background -->
-  <rect x="16" y="16" width="96" height="96" rx="24" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+  <!-- Main container with transparent background -->
+  <rect x="16" y="16" width="96" height="96" rx="24" fill="none" stroke="none"/>
   
   <!-- Contact group icon -->
   <!-- Person 1 -->
