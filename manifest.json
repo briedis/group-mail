@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Contact Groups",
+  "name": "GroupMail",
   "version": "1.0",
-  "description": "Organize contacts into collections and copy email addresses to clipboard",
+  "description": "Organize contacts into groups and copy email addresses to clipboard",
   "permissions": [
     "storage"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Contact Groups"
+    "default_title": "GroupMail"
   },
   "icons": {
     "16": "icon16.png",

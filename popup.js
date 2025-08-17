@@ -375,7 +375,7 @@ class ContactManager {
               <path d="M12 2C13.1 2 14 2.9 14 4V10H20C21.1 10 22 10.9 22 12C22 13.1 21.1 14 20 14H14V20C14 21.1 13.1 22 12 22C10.9 22 10 21.1 10 20V14H4C2.9 14 2 13.1 2 12C2 10.9 2.9 10 4 10H10V4C10 2.9 10.9 2 12 2Z"/>
             </svg>
           </button>
-          <button class="button button--icon button--icon--edit" title="Edit Collection">
+          <button class="button button--icon button--icon--edit" title="Edit Group">
             <svg viewBox="0 0 24 24">
               <path d="M3 17.25V21H6.75L17.81 9.94L14.06 6.19L3 17.25ZM20.71 7.04C21.1 6.65 21.1 6.02 20.71 5.63L18.37 3.29C17.98 2.9 17.35 2.9 16.96 3.29L15.13 5.12L18.88 8.87L20.71 7.04Z"/>
             </svg>
@@ -384,8 +384,8 @@ class ContactManager {
       </div>
       <div class="collection__edit hidden" id="edit-${collection.id}">
         <div class="collection__edit-group">
-          <label class="form__label" for="edit-name-${collection.id}">Collection Name</label>
-          <input class="form__input" type="text" id="edit-name-${collection.id}" value="${collection.name}" placeholder="Collection name">
+          <label class="form__label" for="edit-name-${collection.id}">Group Name</label>
+          <input class="form__input" type="text" id="edit-name-${collection.id}" value="${collection.name}" placeholder="Group name">
         </div>
         <div class="collection__edit-group">
           <label class="form__label" for="edit-emails-${collection.id}">Edit Emails</label>
