@@ -331,7 +331,10 @@ class ContactManager {
       <div class="collection-edit hidden" id="edit-${collection.id}">
         <div class="edit-form-group">
           <label for="edit-emails-${collection.id}">Edit Emails</label>
-          <textarea id="edit-emails-${collection.id}" rows="4" placeholder="One email per line or comma separated">${contacts.map(contact => contact.email).sort().join('\n')}</textarea>
+          <textarea id="edit-emails-${collection.id}" rows="4" placeholder="Paste emails here:
+name@example.com
+John Doe <john@example.com>
+user1@test.com, user2@test.com">${contacts.map(contact => contact.email).sort().join('\n')}</textarea>
         </div>
         <div class="edit-actions">
           <button class="btn btn-danger delete-collection-btn">Delete</button>
