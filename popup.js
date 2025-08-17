@@ -1,0 +1,370 @@
+class ContactManager {
+  constructor() {
+    this.collections = [];
+    this.contacts = [];
+    this.currentCollectionId = null;
+    this.init();
+  }
+
+  autoResizeTextarea(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = textarea.scrollHeight + 'px';
+  }
+
+  async init() {
+    await this.loadData();
+    this.bindEvents();
+    this.render();
+  }
+
+  async loadData() {
+    const data = await chrome.storage.sync.get(['collections', 'contacts']);
+    this.collections = data.collections || [];
+    this.contacts = data.contacts || [];
+  }
+
+  async saveData() {
+    await chrome.storage.sync.set({
+      collections: this.collections,
+      contacts: this.contacts
+    });
+  }
+
+  bindEvents() {
+    document.getElementById('saveCollectionBtn').addEventListener('click', () => {
+      this.saveCollection();
+    });
+
+    document.getElementById('cancelCollectionBtn').addEventListener('click', () => {
+      this.hideCollectionForm();
+    });
+
+    document.getElementById('saveContactBtn').addEventListener('click', () => {
+      this.saveContact();
+    });
+
+    document.getElementById('cancelContactBtn').addEventListener('click', () => {
+      this.hideContactForm();
+    });
+
+    // Auto-resize main contact textarea
+    const contactEmailsTextarea = document.getElementById('contact-emails');
+    contactEmailsTextarea.addEventListener('input', () => {
+      this.autoResizeTextarea(contactEmailsTextarea);
+    });
+
+    // Add collection link
+    document.getElementById('add-collection-link').addEventListener('click', () => {
+      this.showCollectionForm();
+    });
+  }
+
+  showCollectionForm() {
+    document.getElementById('collection-form').classList.remove('hidden');
+    document.getElementById('collection-name').focus();
+  }
+
+  hideCollectionForm() {
+    document.getElementById('collection-form').classList.add('hidden');
+    document.getElementById('collection-name').value = '';
+  }
+
+  showContactForm(collectionId) {
+    this.currentCollectionId = collectionId;
+    document.getElementById('contact-form').classList.remove('hidden');
+    const textarea = document.getElementById('contact-emails');
+    textarea.focus();
+    setTimeout(() => {
+      this.autoResizeTextarea(textarea);
+    }, 0);
+  }
+
+  hideContactForm() {
+    document.getElementById('contact-form').classList.add('hidden');
+    document.getElementById('contact-emails').value = '';
+    this.currentCollectionId = null;
+  }
+
+  async saveCollection() {
+    const name = document.getElementById('collection-name').value.trim();
+    if (!name) return;
+
+    const collection = {
+      id: Date.now().toString(),
+      name: name
+    };
+
+    this.collections.push(collection);
+    await this.saveData();
+    this.hideCollectionForm();
+    this.render();
+  }
+
+  parseEmails(text) {
+    const emails = [];
+    
+    // Split by various delimiters: newlines, commas, semicolons, spaces
+    const parts = text.split(/[\n\r,;\s]+/).filter(part => part.trim());
+    
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      
+      // Check if it's in "Name <email>" format
+      const match = trimmed.match(/^.*?<([^>]+)>$/);
+      if (match) {
+        const email = match[1].trim();
+        if (this.isValidEmail(email)) {
+          emails.push(email);
+        }
+      } else {
+        // Check if it's a plain email
+        if (this.isValidEmail(trimmed)) {
+          emails.push(trimmed);
+        }
+      }
+    }
+    
+    return [...new Set(emails)]; // Remove duplicates
+  }
+  
+  isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  async saveContact() {
+    const emailsText = document.getElementById('contact-emails').value.trim();
+
+    if (!this.currentCollectionId || !emailsText) return;
+
+    const emails = this.parseEmails(emailsText);
+    
+    if (emails.length === 0) return;
+
+    // Add all parsed emails as separate contacts
+    for (const email of emails) {
+      const contact = {
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        collectionId: this.currentCollectionId,
+        email: email
+      };
+      this.contacts.push(contact);
+    }
+
+    await this.saveData();
+    this.hideContactForm();
+    this.render();
+  }
+
+  async deleteCollection(collectionId) {
+    this.collections = this.collections.filter(c => c.id !== collectionId);
+    this.contacts = this.contacts.filter(c => c.collectionId !== collectionId);
+    await this.saveData();
+    this.render();
+  }
+
+  async deleteContact(contactId) {
+    this.contacts = this.contacts.filter(c => c.id !== contactId);
+    await this.saveData();
+    this.render();
+  }
+
+  getContactsForCollection(collectionId) {
+    return this.contacts.filter(contact => contact.collectionId === collectionId);
+  }
+
+  toggleEditMode(collectionId) {
+    const editSection = document.getElementById(`edit-${collectionId}`);
+    editSection.classList.toggle('hidden');
+    
+    // Auto-resize textarea when expanding
+    if (!editSection.classList.contains('hidden')) {
+      setTimeout(() => {
+        const textarea = document.getElementById(`edit-emails-${collectionId}`);
+        if (textarea) {
+          this.autoResizeTextarea(textarea);
+        }
+      }, 0);
+    }
+  }
+
+  async saveEditedEmails(collectionId) {
+    const emailsText = document.getElementById(`edit-emails-${collectionId}`).value.trim();
+    const emails = this.parseEmails(emailsText);
+    
+    // Remove all existing contacts for this collection
+    this.contacts = this.contacts.filter(contact => contact.collectionId !== collectionId);
+    
+    // Add new contacts
+    for (const email of emails) {
+      const contact = {
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        collectionId: collectionId,
+        email: email
+      };
+      this.contacts.push(contact);
+    }
+    
+    await this.saveData();
+    this.toggleEditMode(collectionId);
+    this.render();
+  }
+
+  async copyEmailsToClipboard(collectionId) {
+    // Ensure we have the latest data
+    await this.loadData();
+    
+    // Get fresh contacts from current state
+    const contacts = this.getContactsForCollection(collectionId);
+    const emails = contacts.map(contact => contact.email).join(' ');
+    
+    try {
+      await navigator.clipboard.writeText(emails);
+      // Use fresh contacts for toaster display
+      this.showToaster(contacts.length, contacts.map(contact => contact.email));
+    } catch (err) {
+      console.error('Failed to copy emails:', err);
+    }
+  }
+
+  showToaster(count, emails) {
+    const toaster = document.getElementById('toaster');
+    const title = document.getElementById('toaster-title');
+    const emailsDiv = document.getElementById('toaster-emails');
+    
+    title.textContent = `${count} contact${count !== 1 ? 's' : ''} copied to clipboard`;
+    
+    // Sort emails alphabetically and create a list
+    const sortedEmails = [...emails].sort();
+    emailsDiv.innerHTML = sortedEmails.map(email => `<div>• ${email}</div>`).join('');
+    
+    // Temporarily expand body height to accommodate toaster
+    const body = document.body;
+    const originalHeight = body.style.minHeight;
+    const toasterHeight = 120; // Approximate toaster height
+    body.style.minHeight = `${Math.max(body.scrollHeight, toasterHeight + 20)}px`;
+    
+    toaster.classList.add('show');
+    
+    setTimeout(() => {
+      toaster.classList.remove('show');
+      // Restore original height after animation
+      setTimeout(() => {
+        body.style.minHeight = originalHeight;
+      }, 300);
+    }, 3000);
+  }
+
+  render() {
+    const container = document.getElementById('collections-container');
+    const emptyState = document.getElementById('empty-state');
+
+    if (this.collections.length === 0) {
+      emptyState.classList.remove('hidden');
+      // Clear any collection elements, but keep the empty state
+      const collections = container.querySelectorAll('.collection');
+      collections.forEach(collection => collection.remove());
+      return;
+    }
+
+    // Hide empty state and clear container
+    emptyState.classList.add('hidden');
+    const collections = container.querySelectorAll('.collection');
+    collections.forEach(collection => collection.remove());
+
+    this.collections.forEach(collection => {
+      const contacts = this.getContactsForCollection(collection.id);
+      const collectionEl = this.createCollectionElement(collection, contacts);
+      container.appendChild(collectionEl);
+    });
+  }
+
+  createCollectionElement(collection, contacts) {
+    const div = document.createElement('div');
+    div.className = 'collection';
+    div.setAttribute('data-collection-id', collection.id);
+
+    div.innerHTML = `
+      <div class="collection-header">
+        <div>
+          <div class="collection-name">
+            ${collection.name}
+            <span class="contact-badge">${contacts.length}</span>
+          </div>
+        </div>
+        <div class="collection-actions">
+          <button class="btn-icon add-contact-btn" title="Add Contact">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2C13.1 2 14 2.9 14 4V10H20C21.1 10 22 10.9 22 12C22 13.1 21.1 14 20 14H14V20C14 21.1 13.1 22 12 22C10.9 22 10 21.1 10 20V14H4C2.9 14 2 13.1 2 12C2 10.9 2.9 10 4 10H10V4C10 2.9 10.9 2 12 2Z"/>
+            </svg>
+          </button>
+          <button class="btn-icon edit-collection-btn" title="Edit Collection">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 17.25V21H6.75L17.81 9.94L14.06 6.19L3 17.25ZM20.71 7.04C21.1 6.65 21.1 6.02 20.71 5.63L18.37 3.29C17.98 2.9 17.35 2.9 16.96 3.29L15.13 5.12L18.88 8.87L20.71 7.04Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="collection-edit hidden" id="edit-${collection.id}">
+        <div class="edit-form-group">
+          <label for="edit-emails-${collection.id}">Edit Emails</label>
+          <textarea id="edit-emails-${collection.id}" rows="4" placeholder="One email per line or comma separated">${contacts.map(contact => contact.email).sort().join('\n')}</textarea>
+        </div>
+        <div class="edit-actions">
+          <button class="btn btn-danger delete-collection-btn">Delete Collection</button>
+          <button class="btn cancel-edit-btn">Cancel</button>
+          <button class="btn btn-primary save-edit-btn">Save</button>
+        </div>
+      </div>
+    `;
+
+    // Add event listeners
+    const addContactBtn = div.querySelector('.add-contact-btn');
+    addContactBtn.addEventListener('click', () => {
+      this.showContactForm(collection.id);
+    });
+
+    const collectionName = div.querySelector('.collection-name');
+    collectionName.addEventListener('click', () => {
+      this.copyEmailsToClipboard(collection.id);
+    });
+
+    const editCollectionBtn = div.querySelector('.edit-collection-btn');
+    editCollectionBtn.addEventListener('click', () => {
+      this.toggleEditMode(collection.id);
+    });
+
+    const deleteCollectionBtn = div.querySelector('.delete-collection-btn');
+    deleteCollectionBtn.addEventListener('click', () => {
+      this.deleteCollection(collection.id);
+    });
+
+    const cancelEditBtn = div.querySelector('.cancel-edit-btn');
+    cancelEditBtn.addEventListener('click', () => {
+      this.toggleEditMode(collection.id);
+    });
+
+    const saveEditBtn = div.querySelector('.save-edit-btn');
+    saveEditBtn.addEventListener('click', () => {
+      this.saveEditedEmails(collection.id);
+    });
+
+    // Auto-resize textareas
+    const editEmailsTextarea = div.querySelector(`#edit-emails-${collection.id}`);
+    if (editEmailsTextarea) {
+      // Initial resize after DOM is ready
+      setTimeout(() => {
+        this.autoResizeTextarea(editEmailsTextarea);
+      }, 0);
+      
+      editEmailsTextarea.addEventListener('input', () => {
+        this.autoResizeTextarea(editEmailsTextarea);
+      });
+    }
+
+    return div;
+  }
+}
+
+const contactManager = new ContactManager();
