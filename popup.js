@@ -214,6 +214,8 @@ class ContactManager {
       // Auto-resize textarea when expanding
       setTimeout(() => {
         const textarea = document.getElementById(`edit-emails-${collectionId}`);
+        const nameInput = document.getElementById(`edit-name-${collectionId}`);
+        
         if (textarea) {
           // Remove hidden class from textarea if it has it
           textarea.classList.remove('hidden');
@@ -226,6 +228,17 @@ class ContactManager {
           textarea.style.visibility = 'visible';
           textarea.style.opacity = '1';
           this.autoResizeTextarea(textarea);
+        }
+        
+        if (nameInput) {
+          // Remove hidden class from name input if it has it
+          nameInput.classList.remove('hidden');
+          
+          // Force visibility with explicit styles
+          nameInput.style.display = 'block';
+          nameInput.style.width = '100%';
+          nameInput.style.visibility = 'visible';
+          nameInput.style.opacity = '1';
         }
       }, 0);
     } else {
@@ -252,8 +265,17 @@ class ContactManager {
   }
 
   async saveEditedEmails(collectionId) {
+    const newName = document.getElementById(`edit-name-${collectionId}`).value.trim();
     const emailsText = document.getElementById(`edit-emails-${collectionId}`).value.trim();
     const emails = this.parseEmails(emailsText);
+
+    // Update collection name if provided
+    if (newName) {
+      const collection = this.collections.find(c => c.id === collectionId);
+      if (collection) {
+        collection.name = newName;
+      }
+    }
 
     // Remove all existing contacts for this collection
     this.contacts = this.contacts.filter(contact => contact.collectionId !== collectionId);
@@ -374,6 +396,10 @@ class ContactManager {
         </div>
       </div>
       <div class="collection-edit hidden" id="edit-${collection.id}">
+        <div class="edit-form-group">
+          <label for="edit-name-${collection.id}">Collection Name</label>
+          <input type="text" id="edit-name-${collection.id}" value="${collection.name}" placeholder="Collection name">
+        </div>
         <div class="edit-form-group">
           <label for="edit-emails-${collection.id}">Edit Emails</label>
           <textarea id="edit-emails-${collection.id}" rows="4" placeholder="Paste emails here:
