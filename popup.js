@@ -13,6 +13,25 @@ class ContactManager {
     textarea.style.height = newHeight + 'px';
   }
 
+  forceElementVisibility(element) {
+    element.classList.remove('hidden');
+    element.style.display = 'block';
+    element.style.width = '100%';
+    element.style.visibility = 'visible';
+    element.style.opacity = '1';
+  }
+
+  addContactsToCollection(emails, collectionId) {
+    for (const email of emails) {
+      const contact = {
+        id: Date.now().toString() + Math.random().toString(36).substring(2, 11),
+        collectionId: collectionId,
+        email: email
+      };
+      this.contacts.push(contact);
+    }
+  }
+
   async init() {
     await this.loadData();
     this.bindEvents();
@@ -88,13 +107,9 @@ class ContactManager {
       setTimeout(() => {
         const textarea = document.getElementById(`add-emails-${collectionId}`);
         if (textarea) {
-          textarea.classList.remove('hidden');
-          textarea.style.display = 'block';
-          textarea.style.width = '100%';
+          this.forceElementVisibility(textarea);
           textarea.style.minHeight = '80px';
           textarea.style.height = '80px';
-          textarea.style.visibility = 'visible';
-          textarea.style.opacity = '1';
           textarea.focus();
           this.autoResizeTextarea(textarea);
         }
@@ -177,15 +192,7 @@ class ContactManager {
 
     if (emails.length === 0) return;
 
-    // Add all parsed emails as separate contacts
-    for (const email of emails) {
-      const contact = {
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        collectionId: collectionId,
-        email: email
-      };
-      this.contacts.push(contact);
-    }
+    this.addContactsToCollection(emails, collectionId);
 
     await this.saveData();
     this.hideAddContactForm(collectionId);
@@ -199,11 +206,6 @@ class ContactManager {
     this.render();
   }
 
-  async deleteContact(contactId) {
-    this.contacts = this.contacts.filter(c => c.id !== contactId);
-    await this.saveData();
-    this.render();
-  }
 
   getContactsForCollection(collectionId) {
     return this.contacts.filter(contact => contact.collectionId === collectionId);
@@ -230,28 +232,12 @@ class ContactManager {
         const nameInput = document.getElementById(`edit-name-${collectionId}`);
         
         if (textarea) {
-          // Remove hidden class from textarea if it has it
-          textarea.classList.remove('hidden');
-          
-          // Force visibility with explicit styles
-          textarea.style.display = 'block';
-          textarea.style.width = '100%';
-          textarea.style.minHeight = '80px';
-          textarea.style.height = '80px';
-          textarea.style.visibility = 'visible';
-          textarea.style.opacity = '1';
+          this.forceElementVisibility(textarea);
           this.autoResizeTextarea(textarea);
         }
         
         if (nameInput) {
-          // Remove hidden class from name input if it has it
-          nameInput.classList.remove('hidden');
-          
-          // Force visibility with explicit styles
-          nameInput.style.display = 'block';
-          nameInput.style.width = '100%';
-          nameInput.style.visibility = 'visible';
-          nameInput.style.opacity = '1';
+          this.forceElementVisibility(nameInput);
         }
       }, 0);
     } else {
@@ -260,18 +246,14 @@ class ContactManager {
   }
 
   closeAllEditForms() {
-    // Close all edit sections
-    const editSections = document.querySelectorAll('[id^="edit-"]');
-    editSections.forEach(section => {
-      section.classList.add('hidden');
-    });
+    this.closeAllEditFormsExcept(null);
   }
 
   closeAllEditFormsExcept(exceptCollectionId) {
     // Close all edit sections except the one we're opening
     const editSections = document.querySelectorAll('[id^="edit-"]');
     editSections.forEach(section => {
-      if (section.id !== `edit-${exceptCollectionId}`) {
+      if (!exceptCollectionId || section.id !== `edit-${exceptCollectionId}`) {
         section.classList.add('hidden');
       }
     });
@@ -293,15 +275,7 @@ class ContactManager {
     // Remove all existing contacts for this collection
     this.contacts = this.contacts.filter(contact => contact.collectionId !== collectionId);
 
-    // Add new contacts
-    for (const email of emails) {
-      const contact = {
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        collectionId: collectionId,
-        email: email
-      };
-      this.contacts.push(contact);
-    }
+    this.addContactsToCollection(emails, collectionId);
 
     await this.saveData();
     this.toggleEditMode(collectionId);
