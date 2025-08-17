@@ -37,19 +37,7 @@ class ContactManager {
       this.saveCollection();
     });
 
-    document.getElementById('saveContactBtn').addEventListener('click', () => {
-      this.saveContact();
-    });
 
-    document.getElementById('cancelContactBtn').addEventListener('click', () => {
-      this.hideContactForm();
-    });
-
-    // Auto-resize main contact textarea
-    const contactEmailsTextarea = document.getElementById('contact-emails');
-    contactEmailsTextarea.addEventListener('input', () => {
-      this.autoResizeTextarea(contactEmailsTextarea);
-    });
 
     // Add collection link
     document.getElementById('add-collection-link').addEventListener('click', () => {
@@ -88,23 +76,48 @@ class ContactManager {
     document.getElementById('collection-name').value = '';
   }
 
-  showContactForm(collectionId) {
+  showAddContactForm(collectionId) {
     // Close any open edit forms first
     this.closeAllEditForms();
+    this.closeAllAddContactForms();
     
-    this.currentCollectionId = collectionId;
-    document.getElementById('contact-form').classList.remove('hidden');
-    const textarea = document.getElementById('contact-emails');
-    textarea.focus();
-    setTimeout(() => {
-      this.autoResizeTextarea(textarea);
-    }, 0);
+    const addSection = document.getElementById(`add-contacts-${collectionId}`);
+    if (addSection) {
+      addSection.classList.remove('hidden');
+      
+      setTimeout(() => {
+        const textarea = document.getElementById(`add-emails-${collectionId}`);
+        if (textarea) {
+          textarea.classList.remove('hidden');
+          textarea.style.display = 'block';
+          textarea.style.width = '100%';
+          textarea.style.minHeight = '80px';
+          textarea.style.height = '80px';
+          textarea.style.visibility = 'visible';
+          textarea.style.opacity = '1';
+          textarea.focus();
+          this.autoResizeTextarea(textarea);
+        }
+      }, 0);
+    }
   }
 
-  hideContactForm() {
-    document.getElementById('contact-form').classList.add('hidden');
-    document.getElementById('contact-emails').value = '';
-    this.currentCollectionId = null;
+  hideAddContactForm(collectionId) {
+    const addSection = document.getElementById(`add-contacts-${collectionId}`);
+    if (addSection) {
+      addSection.classList.add('hidden');
+      const textarea = document.getElementById(`add-emails-${collectionId}`);
+      if (textarea) {
+        textarea.value = '';
+      }
+    }
+  }
+
+  closeAllAddContactForms() {
+    const addSections = document.querySelectorAll('[id^="add-contacts-"]');
+    addSections.forEach(section => {
+      section.classList.add('hidden');
+    });
   }
 
   async saveCollection() {
@@ -155,10 +168,10 @@ class ContactManager {
     return emailRegex.test(email);
   }
 
-  async saveContact() {
-    const emailsText = document.getElementById('contact-emails').value.trim();
+  async saveAddedContacts(collectionId) {
+    const emailsText = document.getElementById(`add-emails-${collectionId}`).value.trim();
 
-    if (!this.currentCollectionId || !emailsText) return;
+    if (!collectionId || !emailsText) return;
 
     const emails = this.parseEmails(emailsText);
 
@@ -168,14 +181,14 @@ class ContactManager {
     for (const email of emails) {
       const contact = {
         id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        collectionId: this.currentCollectionId,
+        collectionId: collectionId,
         email: email
       };
       this.contacts.push(contact);
     }
 
     await this.saveData();
-    this.hideContactForm();
+    this.hideAddContactForm(collectionId);
     this.render();
   }
 
@@ -204,8 +217,8 @@ class ContactManager {
     }
     
     if (editSection.classList.contains('hidden')) {
-      // Close contact form and other edit forms before opening this one
-      this.hideContactForm();
+      // Close add contact forms and other edit forms before opening this one
+      this.closeAllAddContactForms();
       this.closeAllEditFormsExcept(collectionId);
       
       // Remove hidden class from edit section
@@ -415,12 +428,27 @@ user1@test.com, user2@test.com">${contacts.map(contact => contact.email).sort().
           </div>
         </div>
       </div>
+      <div class="collection__edit hidden" id="add-contacts-${collection.id}">
+        <div class="collection__edit-group">
+          <label class="form__label" for="add-emails-${collection.id}">Email Addresses</label>
+          <textarea class="form__input" id="add-emails-${collection.id}" rows="4" placeholder="Paste emails here:
+name@example.com
+John Doe <john@example.com>
+user1@test.com, user2@test.com"></textarea>
+        </div>
+        <div class="collection__edit-actions">
+          <div style="margin-left: auto; display: flex; gap: 8px;">
+            <button class="button cancel-add-btn">Cancel</button>
+            <button class="button button--primary save-add-btn">Add</button>
+          </div>
+        </div>
+      </div>
     `;
 
     // Add event listeners
     const addContactBtn = div.querySelector('.button--icon--add');
     addContactBtn.addEventListener('click', () => {
-      this.showContactForm(collection.id);
+      this.showAddContactForm(collection.id);
     });
 
     const collectionName = div.querySelector('.collection__name');
@@ -448,6 +476,16 @@ user1@test.com, user2@test.com">${contacts.map(contact => contact.email).sort().
       this.saveEditedEmails(collection.id);
     });
 
+    const cancelAddBtn = div.querySelector('.cancel-add-btn');
+    cancelAddBtn.addEventListener('click', () => {
+      this.hideAddContactForm(collection.id);
+    });
+
+    const saveAddBtn = div.querySelector('.save-add-btn');
+    saveAddBtn.addEventListener('click', () => {
+      this.saveAddedContacts(collection.id);
+    });
+
     // Auto-resize textareas
     const editEmailsTextarea = div.querySelector(`#edit-emails-${collection.id}`);
     if (editEmailsTextarea) {
@@ -458,6 +496,13 @@ user1@test.com, user2@test.com">${contacts.map(contact => contact.email).sort().
 
       editEmailsTextarea.addEventListener('input', () => {
         this.autoResizeTextarea(editEmailsTextarea);
+      });
+    }
+
+    const addEmailsTextarea = div.querySelector(`#add-emails-${collection.id}`);
+    if (addEmailsTextarea) {
+      addEmailsTextarea.addEventListener('input', () => {
+        this.autoResizeTextarea(addEmailsTextarea);
       });
     }
 
