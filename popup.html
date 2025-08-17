@@ -6,8 +6,8 @@
 </head>
 <body>
   <div class="toaster" id="toaster">
-    <div class="toaster-title" id="toaster-title"></div>
-    <div class="toaster-emails" id="toaster-emails"></div>
+    <div class="toaster__title" id="toaster-title"></div>
+    <div class="toaster__emails" id="toaster-emails"></div>
   </div>
   
   <div id="collections-container">
@@ -20,23 +20,23 @@
     + Add collection
   </div>
   
-  <div class="collection-form-inline hidden" id="collection-form">
-    <input type="text" id="collection-name" placeholder="Collection name">
-    <button class="btn btn-primary" id="saveCollectionBtn">Add</button>
+  <div class="collection-form hidden" id="collection-form">
+    <input type="text" class="collection-form__input" id="collection-name" placeholder="Collection name">
+    <button class="button button--primary" id="saveCollectionBtn">Add</button>
   </div>
   
   <div class="form hidden" id="contact-form">
-    <div class="form-group">
-      <label for="contact-emails">Email Addresses</label>
-      <textarea id="contact-emails" rows="4" placeholder="Paste emails here:
+    <div class="form__group">
+      <label class="form__label" for="contact-emails">Email Addresses</label>
+      <textarea class="form__input" id="contact-emails" rows="4" placeholder="Paste emails here:
 name@example.com
 John Doe <john@example.com>
 user1@test.com, user2@test.com"></textarea>
     </div>
-    <div class="form-row">
-      <button class="btn" id="cancelContactBtn">Cancel</button>
+    <div class="form__row">
+      <button class="button" id="cancelContactBtn">Cancel</button>
       <div style="margin-left: auto;">
-        <button class="btn btn-primary" id="saveContactBtn">Add</button>
+        <button class="button button--primary" id="saveContactBtn">Add</button>
       </div>
     </div>
   </div>

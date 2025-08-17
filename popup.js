@@ -334,10 +334,10 @@ class ContactManager {
     const toasterHeight = count < 10 ? 120 + (count * 15) : 120; // Dynamic height for lists
     body.style.minHeight = `${Math.max(body.scrollHeight, toasterHeight + 20)}px`;
 
-    toaster.classList.add('show');
+    toaster.classList.add('toaster--show');
 
     setTimeout(() => {
-      toaster.classList.remove('show');
+      toaster.classList.remove('toaster--show');
       // Restore original height after animation
       setTimeout(() => {
         body.style.minHeight = originalHeight;
@@ -375,60 +375,60 @@ class ContactManager {
     div.setAttribute('data-collection-id', collection.id);
 
     div.innerHTML = `
-      <div class="collection-header">
+      <div class="collection__header">
         <div>
-          <div class="collection-name">
+          <div class="collection__name">
             ${collection.name}
-            <span class="contact-badge">${contacts.length}</span>
+            <span class="collection__name-badge">${contacts.length}</span>
           </div>
         </div>
-        <div class="collection-actions">
-          <button class="btn-icon add-contact-btn" title="Add Contact">
+        <div class="collection__actions">
+          <button class="button button--icon button--icon--add" title="Add Contact">
             <svg viewBox="0 0 24 24">
               <path d="M12 2C13.1 2 14 2.9 14 4V10H20C21.1 10 22 10.9 22 12C22 13.1 21.1 14 20 14H14V20C14 21.1 13.1 22 12 22C10.9 22 10 21.1 10 20V14H4C2.9 14 2 13.1 2 12C2 10.9 2.9 10 4 10H10V4C10 2.9 10.9 2 12 2Z"/>
             </svg>
           </button>
-          <button class="btn-icon edit-collection-btn" title="Edit Collection">
+          <button class="button button--icon button--icon--edit" title="Edit Collection">
             <svg viewBox="0 0 24 24">
               <path d="M3 17.25V21H6.75L17.81 9.94L14.06 6.19L3 17.25ZM20.71 7.04C21.1 6.65 21.1 6.02 20.71 5.63L18.37 3.29C17.98 2.9 17.35 2.9 16.96 3.29L15.13 5.12L18.88 8.87L20.71 7.04Z"/>
             </svg>
           </button>
         </div>
       </div>
-      <div class="collection-edit hidden" id="edit-${collection.id}">
-        <div class="edit-form-group">
-          <label for="edit-name-${collection.id}">Collection Name</label>
-          <input type="text" id="edit-name-${collection.id}" value="${collection.name}" placeholder="Collection name">
+      <div class="collection__edit hidden" id="edit-${collection.id}">
+        <div class="collection__edit-group">
+          <label class="form__label" for="edit-name-${collection.id}">Collection Name</label>
+          <input class="form__input" type="text" id="edit-name-${collection.id}" value="${collection.name}" placeholder="Collection name">
         </div>
-        <div class="edit-form-group">
-          <label for="edit-emails-${collection.id}">Edit Emails</label>
-          <textarea id="edit-emails-${collection.id}" rows="4" placeholder="Paste emails here:
+        <div class="collection__edit-group">
+          <label class="form__label" for="edit-emails-${collection.id}">Edit Emails</label>
+          <textarea class="form__input" id="edit-emails-${collection.id}" rows="4" placeholder="Paste emails here:
 name@example.com
 John Doe <john@example.com>
 user1@test.com, user2@test.com">${contacts.map(contact => contact.email).sort().join('\n')}</textarea>
         </div>
-        <div class="edit-actions">
-          <button class="btn btn-danger delete-collection-btn">Delete</button>
+        <div class="collection__edit-actions">
+          <button class="button button--danger delete-collection-btn">Delete</button>
           <div style="margin-left: auto; display: flex; gap: 8px;">
-            <button class="btn cancel-edit-btn">Cancel</button>
-            <button class="btn btn-primary save-edit-btn">Save</button>
+            <button class="button cancel-edit-btn">Cancel</button>
+            <button class="button button--primary save-edit-btn">Save</button>
           </div>
         </div>
       </div>
     `;
 
     // Add event listeners
-    const addContactBtn = div.querySelector('.add-contact-btn');
+    const addContactBtn = div.querySelector('.button--icon--add');
     addContactBtn.addEventListener('click', () => {
       this.showContactForm(collection.id);
     });
 
-    const collectionName = div.querySelector('.collection-name');
+    const collectionName = div.querySelector('.collection__name');
     collectionName.addEventListener('click', () => {
       this.copyEmailsToClipboard(collection.id);
     });
 
-    const editCollectionBtn = div.querySelector('.edit-collection-btn');
+    const editCollectionBtn = div.querySelector('.button--icon--edit');
     editCollectionBtn.addEventListener('click', () => {
       this.toggleEditMode(collection.id);
     });
